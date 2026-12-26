@@ -17,7 +17,7 @@ public sealed class AulaF75Provider : IBatteryProvider, IPassiveListenerProvider
     private const int ReportLength = 20;
     private static readonly TimeSpan AskTimeout = TimeSpan.FromMilliseconds(800);
 
-    private readonly PassiveReportListener _listener = new("Compx keyboard", IsBatteryCollection, ParseStatusPercent);
+    private readonly PassiveReportListener _listener = new("Compx keyboard", IsBatteryCollection, ParseAndLogUnknown);
 
     public string Name => "Compx keyboard";
     public IReadOnlyList<(ushort Vid, ushort Pid)> SupportedIds { get; } = new[]
@@ -91,16 +91,37 @@ public sealed class AulaF75Provider : IBatteryProvider, IPassiveListenerProvider
         }
 
         return BatteryReading.NoData(L.T(
-            "aguardando o teclado informar o nível de bateria",
-            "waiting for the keyboard to report a battery level"));
+            "aguardando o teclado avisar o nível de bateria (alguns, como o iLovbee B87, não respondem à pergunta e só avisam por conta própria)",
+            "waiting for the keyboard to report a battery level (some, like the iLovbee B87, ignore the request and only report on their own)"));
     }
 
-    // O driver do iLovbee trata 0x0A/0x05 como aviso de bateria. O mesmo
-    // formato foi documentado no dongle F87 Pro: https://github.com/akapzg/2.4Gbattery
+    // O driver do iLovbee (DeviceDriver.exe, tratador do comando 0x0A) le so
+    // [5]=tipo, [6]=nivel e [7]=estado; tipo 5 e' bateria. Ele nao confere [2]
+    // nem [4], entao aqui tambem nao. Estado 0x01 = na bateria; outros estados
+    // (0x10 = cabo) nao viram percentual. O mesmo formato aparece no dongle
+    // F87 Pro: https://github.com/akapzg/2.4Gbattery
+    // O B87 nao responde a pergunta 0x4A: a bateria so chega por esse aviso.
     internal static int? ParseStatusPercent(byte[] report) =>
-        report.Length == ReportLength && report[0] == ReportId && report[1] == 0x0A && report[2] == 0x01 &&
-        report[4] is 0x03 or 0x04 && report[5] == 0x05 && report[6] <= 100 && report[7] == 0x01 &&
+        report.Length == ReportLength && report[0] == ReportId && report[1] == 0x0A &&
+        report[5] == 0x05 && report[6] <= 100 && report[7] == 0x01 &&
         report[^1] == Checksum(report) ? report[6] : null;
+
+    private static readonly HashSet<string> LoggedUnknown = new();
+
+    // Aviso 0x0A que o parser recusou fica no log (uma vez por conteudo),
+    // para o proximo formato de teclado poder ser estudado sem adivinhar.
+    private static int? ParseAndLogUnknown(byte[] report)
+    {
+        int? percent = ParseStatusPercent(report);
+        if (percent is null && report.Length == ReportLength && report[0] == ReportId && report[1] == 0x0A)
+        {
+            string hex = BitConverter.ToString(report);
+            bool first;
+            lock (LoggedUnknown) first = LoggedUnknown.Count < 32 && LoggedUnknown.Add(hex);
+            if (first) Log.Write($"Compx keyboard: aviso 0x0A sem bateria reconhecida ({hex})");
+        }
+        return percent;
+    }
 
     internal static byte[] BuildRequest()
     {

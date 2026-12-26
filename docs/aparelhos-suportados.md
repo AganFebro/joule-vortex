@@ -56,7 +56,7 @@ uma captura mostrando o Joule lendo no próprio PC (novembro de 2026).
 | VortexSeries | Ignix F7 (receptor `1D57:FA60`), com base no [driver oficial](https://vortexseries.net/ignixf7) | escuta |
 | Attack Shark | R2 (receptor GearHub-V5), R5 Ultra, R6, R8 | pergunta |
 | ATK, VXE, VGN, Pulsar, Dareu, Hitscan | protocolo do "relatório 8" dos chips Compx/Beken (192 modelos ATK) | pergunta |
-| AULA, iLovbee | F75 / F87 Pro e B87 (receptor `3554:FA09`) | escuta o estado da bateria e pode perguntar só pela bateria quando permitido |
+| AULA, iLovbee | F75 / F87 Pro e B87 (receptor `3554:FA09`) | escuta o estado da bateria e pode perguntar só pela bateria quando permitido; o B87 ignora a pergunta e só mostra o nível quando avisa por conta própria |
 | G-Wolves | gerações xvi e HTX Ultra | pergunta |
 | Lamzu, LunaFury, CRDRAKO, Vancer, RAWM, WLmouse | mesma família de protocolo | pergunta |
 | AJAZZ | NJ07, NJ08 | pergunta |

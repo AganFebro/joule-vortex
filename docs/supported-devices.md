@@ -55,7 +55,7 @@ showing Joule reading it on their own PC (November 2026).
 | VortexSeries | Ignix F7 (`1D57:FA60` receiver), based on the [official driver](https://vortexseries.net/ignixf7) | listens |
 | Attack Shark | R2 (GearHub-V5 receiver), R5 Ultra, R6, R8 | asks |
 | ATK, VXE, VGN, Pulsar, Dareu, Hitscan | "report 8" protocol of Compx/Beken chips (192 ATK models) | asks |
-| AULA, iLovbee | F75 / F87 Pro and B87 (`3554:FA09` receiver) | listens for battery status, with a battery-only request when allowed |
+| AULA, iLovbee | F75 / F87 Pro and B87 (`3554:FA09` receiver) | listens for battery status, with a battery-only request when allowed; the B87 ignores the request and only shows a level when it reports on its own |
 | G-Wolves | xvi generations and HTX Ultra | asks |
 | Lamzu, LunaFury, CRDRAKO, Vancer, RAWM, WLmouse | same protocol family | asks |
 | AJAZZ | NJ07, NJ08 | asks |

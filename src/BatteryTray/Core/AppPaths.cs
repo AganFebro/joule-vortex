@@ -46,6 +46,7 @@ public static class AppPaths
     }
 
     public static string StateFile => Path.Combine(DataDir, "state.json");
+    public static string StatusFile => Path.Combine(DataDir, "status.json");
     public static string SettingsFile => Path.Combine(DataDir, "settings.json");
     public static string LogFile => Path.Combine(DataDir, "joule.log");
 

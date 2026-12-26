@@ -157,6 +157,12 @@ internal static class SelfTest
         Null("compx keyboard: passive status rejects bad checksum", AulaF75Provider.ParseStatusPercent(statusBad));
         var statusOther = (byte[])aulaStatus.Clone(); statusOther[5] = 0x02; statusOther[^1] = AulaF75Provider.Checksum(statusOther);
         Null("compx keyboard: ignores connection status", AulaF75Provider.ParseStatusPercent(statusOther));
+        var statusLoose = (byte[])aulaStatus.Clone(); statusLoose[2] = 0x00; statusLoose[4] = 0x02; statusLoose[^1] = AulaF75Provider.Checksum(statusLoose);
+        Eq("compx keyboard: vendor driver ignores [2] and [4]", 49, AulaF75Provider.ParseStatusPercent(statusLoose));
+        var statusCable = (byte[])aulaStatus.Clone(); statusCable[7] = 0x10; statusCable[^1] = AulaF75Provider.Checksum(statusCable);
+        Null("compx keyboard: cable state is not a percent", AulaF75Provider.ParseStatusPercent(statusCable));
+        var statusHigh = (byte[])aulaStatus.Clone(); statusHigh[6] = 101; statusHigh[^1] = AulaF75Provider.Checksum(statusHigh);
+        Null("compx keyboard: passive status rejects >100", AulaF75Provider.ParseStatusPercent(statusHigh));
         var aulaListener = new PassiveReportListener("test", _ => false, AulaF75Provider.ParseStatusPercent);
         aulaListener.OnReport(aulaStatus, "receiver-one");
         Check("compx keyboard: passive sample belongs to its receiver", aulaListener.LastFor("receiver-one")?.Percent == 49 && aulaListener.LastFor("receiver-two") is null);
@@ -770,6 +776,32 @@ internal static class SelfTest
         Check("aparelho que saiu vira desconectado", gone is { IsConnected: false } && gone.Reading.Status == ReadingStatus.Disconnected);
         Check("aparelho que saiu nao recebe pergunta", HidRequest.Sent == sentBefore);
         Check("o outro aparelho segue conectado", after?.Devices.First(d => d.Key == "hid:rapoo").IsConnected == true);
+
+        // --- snapshot local (status.json para Rainmeter) ---
+        var snapNow = new DateTime(2026, 12, 26, 15, 0, 0, DateTimeKind.Utc);
+        var snapResult = new RefreshResult
+        {
+            WhenUtc = snapNow,
+            Devices = new[]
+            {
+                new DeviceEntry { Key = "m1", DisplayName = "VortexSeries X2 V2", Kind = DeviceKind.Mouse, Origin = "Dongle", IsConnected = true, IsLive = true, Reading = BatteryReading.Percentage(84, observedUtc: snapNow) },
+                new DeviceEntry { Key = "h1", DisplayName = "Razer BlackShark V3", Kind = DeviceKind.Headset, Origin = "Dongle", IsConnected = true, Reading = BatteryReading.Percentage(16, observedUtc: snapNow) },
+                new DeviceEntry { Key = "g1", DisplayName = "DualSense (PS5)", Kind = DeviceKind.Gamepad, Origin = "Cabo", IsConnected = true, Reading = BatteryReading.Percentage(100, observedUtc: snapNow, chargeText: "carga completa") },
+                new DeviceEntry { Key = "x1", DisplayName = "Xbox Controller", Kind = DeviceKind.Gamepad, Origin = "Adaptador", IsConnected = true, Reading = BatteryReading.Coarse("FULL") },
+                new DeviceEntry { Key = "off", DisplayName = "Desligado", Kind = DeviceKind.Mouse, Origin = "Dongle", IsConnected = false, Reading = BatteryReading.Percentage(50, observedUtc: snapNow) },
+                new DeviceEntry { Key = "unsup", DisplayName = "Outro", Kind = DeviceKind.Generic, Origin = "Dongle", IsConnected = true, Reading = BatteryReading.Unsupported },
+            },
+        };
+        var snap = StatusSnapshot.Build(snapResult, new Settings { LowBatteryThreshold = 20 }, snapNow, @"C:\Joule\Joule.exe");
+        Check("snapshot: inclui so conectados com bateria, ordenados do mais fraco ao mais forte",
+            snap.ConnectedCount == 4 && snap.Devices.Count == 4
+            && snap.Devices[0].Key == "h1" && snap.Devices[0].IsLow && snap.Devices[0].Percent == 16
+            && snap.Devices[1].Key == "m1" && snap.Devices[1].IsLive && snap.Devices[1].Percent == 84
+            && snap.Devices[2].Key == "g1" && snap.Devices[2].IsFull && snap.Devices[2].Charging
+            && snap.Devices[3].Key == "x1" && snap.Devices[3].ValueKind == "band" && snap.Devices[3].BandCount == 3);
+        Check("snapshot: serializa JSON valido com appExe",
+            snap.ToJson().Contains("\"appExe\": \"C:\\\\Joule\\\\Joule.exe\"", StringComparison.Ordinal)
+            && snap.ToJson().Contains("\"connectedCount\": 4", StringComparison.Ordinal));
 
         Console.WriteLine();
         Console.WriteLine($"  {_passed} passou, {_failed} falhou");

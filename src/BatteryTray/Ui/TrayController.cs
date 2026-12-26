@@ -358,6 +358,9 @@ public sealed class TrayController : IDisposable
     /// <summary>Chamado de outra thread (segunda instancia do exe pedindo o painel).</summary>
     public void ShowPanelFromAnyThread() => _ui.BeginInvoke(() => _panel.ShowNearTray());
 
+    /// <summary>Chamado de outra thread (segunda instancia com --refresh, ex.: skin do Rainmeter).</summary>
+    public void RefreshFromAnyThread() => _ui.BeginInvoke(() => BeginRefresh());
+
     private void BeginRefresh(bool openPanelWhenDone = false)
     {
         if (!_turns.TryStartFull()) return;
@@ -440,6 +443,7 @@ public sealed class TrayController : IDisposable
         _panel.ShowResult(result);
         _widget.ShowResult(result);
         UpdateTrayIcon(result);
+        StatusSnapshot.Write(result, _settings);
         ShowFoundInOnboarding(result);
         if (notify && before is not null && _demo is null) AnnounceChanges(before, result);
         if (_settings.AlertsEnabled && _demo is null) EvaluateLowBattery(result);

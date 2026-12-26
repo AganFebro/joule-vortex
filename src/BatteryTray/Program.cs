@@ -7,6 +7,7 @@ internal static class Program
 {
     private const string MutexName = @"Local\" + AppInfo.Id + ".SingleInstance";
     private const string ShowEventName = @"Local\" + AppInfo.Id + ".ShowPanel";
+    private const string RefreshEventName = @"Local\" + AppInfo.Id + ".Refresh";
 
     [STAThread]
     private static void Main(string[] args)
@@ -24,6 +25,7 @@ internal static class Program
             .Run();
 
         bool startedByWindows = args.Any(a => a.Equals("--startup", StringComparison.OrdinalIgnoreCase));
+        bool requestRefresh = args.Any(a => a.Equals("--refresh", StringComparison.OrdinalIgnoreCase));
 
         using var mutex = new Mutex(initiallyOwned: true, MutexName, out bool isFirstInstance);
         // "Reabrir agora" (troca de idioma): a instancia velha ainda esta saindo; espera ela soltar.
@@ -34,6 +36,19 @@ internal static class Program
         }
         if (!isFirstInstance)
         {
+            // --refresh: pede para a instancia ja aberta rodar uma leitura sob demanda (ex.: clique no Rainmeter), sem abrir o painel.
+            if (requestRefresh)
+            {
+                try
+                {
+                    if (EventWaitHandle.TryOpenExisting(RefreshEventName, out var refresh))
+                    {
+                        using (refresh) refresh.Set();
+                    }
+                }
+                catch { }
+                return;
+            }
             // Ja existe uma instancia: pede para ela abrir o painel e sai.
             // Aberta pelo Windows (autostart duplicado), so sai: no login nada abre.
             if (startedByWindows) return;
@@ -74,7 +89,9 @@ internal static class Program
         using var controller = new TrayController(settings, service, startedByWindows, demo);
 
         using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
-        using var registration = new WaitHandleRegistration(showEvent, controller);
+        using var registration = new WaitHandleRegistration(showEvent, () => controller.ShowPanelFromAnyThread(), "ShowPanelRequest");
+        using var refreshEvent = new EventWaitHandle(false, EventResetMode.AutoReset, RefreshEventName);
+        using var refreshRegistration = new WaitHandleRegistration(refreshEvent, () => controller.RefreshFromAnyThread(), "RefreshRequest");
 
         app.Run();
 
@@ -95,21 +112,21 @@ internal static class Program
     }
 
     /// <summary>
-    /// Escuta o pedido "abrir painel" vindo de uma segunda instancia. Isto nao
-    /// e' polling de dispositivo: e' so um evento do Windows entre processos.
+    /// Escuta pedidos entre processos vindos de uma segunda instancia (abrir painel
+    /// ou --refresh). Isto nao e' polling de dispositivo: e' so um evento do Windows.
     /// </summary>
     private sealed class WaitHandleRegistration : IDisposable
     {
         private readonly RegisteredWaitHandle _handle;
 
-        public WaitHandleRegistration(WaitHandle waitHandle, TrayController context)
+        public WaitHandleRegistration(WaitHandle waitHandle, Action onSignal, string logContext)
         {
             _handle = ThreadPool.RegisterWaitForSingleObject(
                 waitHandle,
                 (_, _) =>
                 {
-                    try { context.ShowPanelFromAnyThread(); }
-                    catch (Exception ex) { Log.Error("ShowPanelRequest", ex); }
+                    try { onSignal(); }
+                    catch (Exception ex) { Log.Error(logContext, ex); }
                 },
                 state: null,
                 millisecondsTimeOutInterval: -1,
