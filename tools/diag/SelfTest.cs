@@ -803,6 +803,20 @@ internal static class SelfTest
             snap.ToJson().Contains("\"appExe\": \"C:\\\\Joule\\\\Joule.exe\"", StringComparison.Ordinal)
             && snap.ToJson().Contains("\"connectedCount\": 4", StringComparison.Ordinal));
 
+        // --- GameSir Nova 2 Lite (0xFF7A, 65 bytes, pergunta 00 01 01, bateria em [19]) ---
+        var gsReq = GameSirProvider.BuildRequest();
+        Check("gamesir pergunta: 65 bytes 00 01 01", gsReq.Length == 65 && gsReq[0] == 0x00 && gsReq[1] == 0x01 && gsReq[2] == 0x01);
+        var gsRep = new byte[65]; gsRep[0] = 0x00; gsRep[1] = 0x01; gsRep[19] = 0x31; // 49%, conferido no aparelho real
+        Eq("gamesir 49% em [19]", 49, GameSirProvider.ParseReply(gsRep)?.Percent);
+        gsRep[19] = 0xFF;
+        Check("gamesir 0xFF = carregando", GameSirProvider.ParseReply(gsRep) is { Status: ReadingStatus.Charging, Percent: null });
+        gsRep[19] = 101;
+        Check("gamesir >100 rejeitado", GameSirProvider.ParseReply(gsRep) is null);
+        gsRep[1] = 0xF4; gsRep[2] = 0x00; gsRep[19] = 50;
+        Check("gamesir quadro F4 00 ignorado", GameSirProvider.ParseReply(gsRep) is null);
+        Check("gamesir curto demais rejeitado", GameSirProvider.ParseReply(B(0x00, 0x01, 0x00)) is null);
+        Check("gamesir owns dongle e cabo", GameSirProvider.Owns(0x3537, 0x1098) && GameSirProvider.Owns(0x3537, 0x100F) && !GameSirProvider.Owns(0x3537, 0x9999));
+
         Console.WriteLine();
         Console.WriteLine($"  {_passed} passou, {_failed} falhou");
         return _failed == 0 ? 0 : 1;

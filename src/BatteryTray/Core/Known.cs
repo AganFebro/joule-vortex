@@ -18,6 +18,8 @@ public static class Known
         ["2DC8:310A"] = "8BitDo Ultimate 2C",
         ["2DC8:301C"] = L.T("8BitDo Ultimate 2C (dongle ocioso)", "8BitDo Ultimate 2C (idle dongle)"),
         ["054C:0CE6"] = "DualSense (PS5)",
+        ["3537:1098"] = "GameSir Nova 2 Lite",
+        ["3537:100F"] = "GameSir Nova 2 Lite",
         ["045E:0B12"] = "Xbox Wireless Controller",
         ["045E:02E6"] = "Xbox Wireless Adapter",
         ["045E:028E"] = "Xbox 360 Controller",
@@ -56,6 +58,8 @@ public static class Known
         ["2DC8:310A"] = DeviceKind.Gamepad,
         ["2DC8:301C"] = DeviceKind.Gamepad,
         ["054C:0CE6"] = DeviceKind.Gamepad,
+        ["3537:1098"] = DeviceKind.Gamepad,
+        ["3537:100F"] = DeviceKind.Gamepad,
         ["045E:0B12"] = DeviceKind.Gamepad,
         ["045E:02E6"] = DeviceKind.Gamepad,
         ["045E:028E"] = DeviceKind.Gamepad,
@@ -69,6 +73,7 @@ public static class Known
     {
         "054C:0CE6", // DualSense: so o cabo entrega bateria
         "1D57:FA61", // R1 e X2 V2 no cabo
+        "3537:100F", // GameSir Nova 2 Lite no cabo
     };
 
     public static DeviceKind Kind(ushort vid, ushort pid) =>

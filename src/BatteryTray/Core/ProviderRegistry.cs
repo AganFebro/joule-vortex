@@ -43,6 +43,7 @@ public sealed class ProviderRegistry
             new IncottProvider(),
             new DualSenseProvider(),
             new AulaF75Provider(),
+            new GameSirProvider(),
         },
         standalone: new IStandaloneProvider[]
         {

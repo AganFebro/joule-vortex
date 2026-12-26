@@ -61,6 +61,9 @@ public sealed class XInputProvider : IStandaloneProvider
             ushort pid = caps?.Pid ?? 0;
             byte subType = caps?.SubType ?? 1;
 
+            // Controles com provider HID proprio (ex.: GameSir Nova 2 Lite) nao duplicam linha aqui.
+            if (GameSirProvider.Owns(vid, pid)) continue;
+
             string hardwareId = (vid != 0 || pid != 0) ? Known.Id(vid, pid) : "";
             string key = hardwareId.Length > 0 ? $"xinput:{hardwareId}" : $"xinput:slot{slot}";
             if (!usedKeys.Add(key))
